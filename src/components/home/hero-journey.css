@@ -1,0 +1,131 @@
+/* Immersive hero. All rules are prefixed .jr- so nothing clashes with the page. */
+.jr-wrapper {
+  /* colours + fonts live here, in one place */
+  --jr-forest: #16301f;
+  --jr-forest-2: #1d402d;
+  --jr-field-a: #2f6444;
+  --jr-field-b: #3f7d56;
+  --jr-dawn: #f2bf86;
+  --jr-day: #d3e6d6;
+  --jr-sun: #fff1c9;
+  --jr-ink: #1f2421;
+  --jr-paper: #fffefb;
+  --jr-accent: #8bb24a;
+  position: relative;
+  background: var(--jr-forest);
+}
+.jr-wrapper[data-enhanced="true"] { height: 560svh; }
+
+.jr-stage {
+  position: relative;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: hidden;
+  isolation: isolate;
+  --p: 0; --sun: 0; --day: 0; --walk: 0; --cert: 0; --seal: 0; --intro: 0; --px: 0;
+}
+.jr-wrapper[data-enhanced="true"] .jr-stage { position: sticky; top: 0; }
+
+/* ── sky + sun: the one light source ── */
+.jr-sky {
+  position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, #7fa3b8 calc((1 - var(--day)) * 100%), #a9cbe0) 0%,
+    color-mix(in srgb, var(--jr-dawn) calc((1 - var(--day)) * 100%), var(--jr-day)) 62%
+  );
+}
+.jr-sun {
+  position: absolute; z-index: 1; left: 62%; width: min(34vw, 22rem); aspect-ratio: 1; border-radius: 50%;
+  bottom: calc(34% + (var(--sun) * 22%) - 8% + (var(--intro) * 2%));
+  transform: translateX(calc(var(--px) * -10px));
+  background: radial-gradient(circle, var(--jr-sun) 0 22%, rgba(255, 224, 160, 0.55) 38%, rgba(255, 214, 140, 0) 70%);
+}
+.jr-hills { position: absolute; left: -4%; right: -4%; width: 108%; z-index: 2; pointer-events: none; }
+.jr-hills--far { bottom: 30%; height: 26%; fill: color-mix(in srgb, #6f8f78 calc((1 - var(--day)) * 100%), #7da58a); transform: translateX(calc(var(--px) * -6px)); }
+.jr-hills--mid { bottom: 27%; height: 24%; fill: #3f6a4d; transform: translateX(calc(var(--px) * -12px)); }
+.jr-hills--near { bottom: 24%; height: 20%; fill: #2a5238; transform: translateX(calc(var(--px) * -18px)); }
+
+/* ── ground: a flat striped plane laid back in 3D; scrolling walks us down the rows ── */
+.jr-ground {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 48%; z-index: 3;
+  perspective: 480px; perspective-origin: 50% 0%; overflow: hidden;
+  background: var(--jr-field-a);
+}
+.jr-plane {
+  position: absolute; top: 0; left: -90%; right: -90%; height: 300%;
+  transform-origin: 50% 0; transform: rotateX(74deg);
+  background:
+    repeating-linear-gradient(0deg, rgba(8, 28, 16, 0.07) 0 70px, rgba(255, 255, 255, 0.015) 70px 140px),
+    repeating-linear-gradient(90deg, var(--jr-field-a) 0 30px, var(--jr-field-b) 30px 52px, #2a5a3c 52px 60px, var(--jr-field-b) 60px 82px);
+  background-position: 0 calc(var(--walk) * 1px), 0 0;
+}
+.jr-haze {
+  position: absolute; left: 0; right: 0; top: 0; height: 45%; z-index: 4; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, #86a58f calc((1 - var(--day)) * 60%), #b5d0bc) 0%, transparent 100%);
+  opacity: 0.32;
+}
+.jr-shade { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(120% 90% at 50% 100%, transparent 55%, rgba(13, 29, 19, 0.38) 100%); }
+
+/* ── certificate + seal: arrive at the end of the row ── */
+.jr-cert {
+  position: absolute; z-index: 7; width: min(23rem, 78vw); right: clamp(1rem, 8vw, 9rem); top: 22%;
+  transform: translateY(calc((1 - var(--cert)) * 130svh)) rotate(calc((1 - var(--cert)) * 5deg));
+  visibility: hidden; will-change: transform;
+  background: var(--jr-paper); border-radius: 6px; color: var(--jr-ink);
+  box-shadow: 0 30px 50px -18px rgba(13, 29, 19, 0.55), 0 2px 0 rgba(255, 255, 255, 0.6) inset, 0 0 0 1px rgba(22, 48, 31, 0.12);
+}
+.jr-cert[data-on="true"] { visibility: visible; }
+.jr-cert__band { background: var(--jr-forest-2); color: #fff; padding: 0.85rem 1.1rem; border-radius: 6px 6px 0 0; }
+.jr-cert__band b { display: block; font-size: 0.8rem; letter-spacing: 0.04em; }
+.jr-cert__band span { font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.75; }
+.jr-cert__body { padding: 1rem 1.1rem 2.9rem; }
+.jr-cert__title { font-family: var(--font-display); font-size: 1.15rem; color: var(--jr-forest-2); }
+.jr-cert__row { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #e4e6df; padding: 0.45rem 0; font-size: 0.72rem; color: #4a524d; }
+.jr-cert__row i { font-style: normal; color: #727a74; }
+.jr-cert__sample { max-width: 58%; line-height: 1.5; margin-top: 0.8rem; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: #8f2a1f; }
+.jr-seal {
+  position: absolute; right: -1.3rem; bottom: -1.9rem; width: 6.2rem; aspect-ratio: 1;
+  opacity: var(--seal);
+  transform: scale(calc(2.6 - var(--seal) * 1.6)) rotate(calc(-18deg + var(--seal) * 10deg));
+  filter: drop-shadow(0 6px 8px rgba(13, 29, 19, 0.35));
+}
+
+/* ── story text: revealed with a wipe, not a fade ── */
+.jr-copy { position: absolute; z-index: 8; left: clamp(1rem, 6vw, 6rem); top: clamp(5.5rem, 17svh, 11rem); width: min(33rem, calc(100% - 2rem)); color: #fff; }
+.jr-beat { position: absolute; left: 0; top: 0; width: 100%; visibility: hidden; clip-path: inset(0 calc((1 - var(--in, 1)) * 100%) 0 calc(var(--out, 0) * 100%)); }
+.jr-beat[data-on="true"] { visibility: visible; }
+.jr-beat:first-child { position: relative; }
+.jr-eyebrow { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--jr-accent); }
+.jr-title { margin-top: 0.7rem; font-family: var(--font-display); font-size: clamp(2.4rem, 6.6vw, 4.7rem); line-height: 0.95; letter-spacing: -0.03em; text-shadow: 0 2px 22px rgba(13, 29, 19, 0.35); }
+.jr-title--sm { font-size: clamp(2.1rem, 6vw, 4rem); }
+.jr-sub { margin-top: 1.1rem; max-width: 28rem; font-size: clamp(1rem, 1.7vw, 1.15rem); line-height: 1.55; color: rgba(255, 255, 255, 0.92); text-shadow: 0 1px 14px rgba(13, 29, 19, 0.5); }
+.jr-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+.jr-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: 0 1.4rem; border-radius: 0.6rem; font-weight: 600; font-size: 0.95rem; text-decoration: none; transition: background 0.18s, transform 0.18s; }
+.jr-btn--solid { background: var(--jr-accent); color: #10230f; }
+.jr-btn--solid:hover { background: #9cc45a; }
+.jr-btn--ghost { color: #fff; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.7) inset; background: rgba(13, 29, 19, 0.25); }
+.jr-btn--ghost:hover { background: rgba(255, 255, 255, 0.16); }
+.jr-scrim { position: absolute; z-index: 6; inset: 0 auto 0 0; width: min(46rem, 100%); pointer-events: none; background: linear-gradient(to right, rgba(13, 29, 19, 0.55), rgba(13, 29, 19, 0.28) 55%, transparent); }
+
+/* ── progress rail + cue ── */
+.jr-rail { position: absolute; z-index: 9; right: clamp(0.75rem, 2vw, 1.5rem); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 0.6rem; }
+.jr-rail i { display: block; width: 3px; height: 1.6rem; border-radius: 2px; background: rgba(255, 255, 255, 0.35); transition: background 0.25s, height 0.25s; }
+.jr-rail i[data-on="true"] { background: var(--jr-accent); height: 2.4rem; }
+.jr-cue { position: absolute; z-index: 9; left: clamp(1rem, 6vw, 6rem); bottom: 1.4rem; display: flex; align-items: center; gap: 0.6rem; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.85); opacity: calc(1 - var(--p) * 14); }
+.jr-cue::after { content: ""; width: 1px; height: 1.6rem; background: currentColor; animation: jr-cue 1.8s ease-in-out infinite; transform-origin: top; }
+@keyframes jr-cue { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+
+/* ── phone: its own composition. Text on top, certificate lower, rail hidden. ── */
+@media (max-width: 767px) {
+  .jr-copy { top: clamp(4.5rem, 13svh, 7rem); }
+  .jr-sun { left: 38%; width: 60vw; }
+  .jr-cert { right: 50%; margin-right: calc(min(23rem, 78vw) / -2); top: auto; bottom: 12%; width: min(20rem, 80vw); }
+  .jr-seal { right: -0.6rem; width: 5rem; }
+  .jr-scrim { width: 100%; background: linear-gradient(to bottom, rgba(13, 29, 19, 0.6), rgba(13, 29, 19, 0.25) 60%, transparent); inset: 0 0 auto 0; height: 62%; }
+  .jr-rail { display: none; }
+  .jr-btn { width: 100%; }
+  .jr-ground { height: 40%; }
+  .jr-hills--far { bottom: 38%; } .jr-hills--mid { bottom: 35%; } .jr-hills--near { bottom: 32%; }
+}
+@media (prefers-reduced-motion: reduce) { .jr-cue::after { animation: none; } }

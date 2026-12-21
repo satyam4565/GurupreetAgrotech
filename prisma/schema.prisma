@@ -1,0 +1,453 @@
+// Gurupreet Agrotech Private Limited — database schema.
+//
+// Local development uses SQLite. Production should use PostgreSQL:
+// change `provider` below to "postgresql", point DATABASE_URL at your server,
+// then run `npx prisma migrate dev --name init` once to create the PostgreSQL
+// migration set (see README, "Production deployment").
+//
+// Rules followed throughout:
+//   * Money is stored as integer paise (BigInt). Never floating point.
+//   * Tax rates are stored in basis points (1800 = 18.00%).
+//   * Every table has createdAt; mutable tables have updatedAt.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ───────────────────────── Enums ─────────────────────────
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum RequestStatus {
+  DRAFT
+  PENDING_REVIEW
+  ADDITIONAL_INFORMATION_REQUIRED
+  APPROVED
+  REJECTED
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum AttachmentKind {
+  BILL
+  INVOICE
+  QUOTATION
+  SUPPORTING
+}
+
+enum NotificationType {
+  REQUEST_SUBMITTED
+  REQUEST_APPROVED
+  REQUEST_REJECTED
+  INFO_REQUESTED
+  CERTIFICATE_READY
+  NEW_REQUEST
+  REQUEST_RESUBMITTED
+  NEW_CUSTOMER
+  GENERAL
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+
+enum JobStatus {
+  OPEN
+  CLOSED
+}
+
+enum ApplicationStatus {
+  NEW
+  REVIEWING
+  SHORTLISTED
+  REJECTED
+}
+
+enum ContactStatus {
+  NEW
+  READ
+  RESOLVED
+}
+
+// ───────────────────────── Identity ─────────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         Role      @default(CUSTOMER)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  customerProfile CustomerProfile?
+  sessions        Session[]
+  notifications   Notification[]
+  requests        SaleAuthorizationRequest[] @relation("RequestCustomer")
+  decidedRequests SaleAuthorizationRequest[] @relation("RequestDecider")
+  invitationsSent AdminInvitation[]
+  auditLogs       AuditLog[]
+  jobsCreated     JobPosting[]
+
+  @@index([role, isActive])
+}
+
+model CustomerProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  phone        String
+  businessName String
+  businessType String
+  gstin        String?
+  address      String
+  city         String
+  state        String
+  pincode      String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([businessName])
+  @@index([city])
+}
+
+model AdminInvitation {
+  id           String    @id @default(cuid())
+  email        String
+  tokenHash    String    @unique
+  invitedById  String
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  invitedBy User @relation(fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([email])
+}
+
+// Session.id is the SHA-256 hash of the random cookie token; the raw token is
+// never stored, so a leaked database cannot be used to hijack sessions.
+model Session {
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+  userAgent String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Persistent fixed-window rate limiting (login, registration, public forms).
+model RateLimitBucket {
+  key       String   @id
+  count     Int
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+}
+
+// Atomic counters used to mint reference numbers.
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}
+
+// ───────────────────────── Catalogue ─────────────────────────
+
+model ProductCategory {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+}
+
+model Product {
+  id            String        @id @default(cuid())
+  sku           String        @unique
+  name          String
+  slug          String        @unique
+  categoryId    String
+  summary       String
+  description   String
+  details       String?
+  // Comma-separated list of units customers may choose (e.g. "kg,bag").
+  units         String        @default("kg")
+  imageKey      String?
+  imageMime     String?
+  status        ProductStatus @default(ACTIVE)
+  isFeatured    Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  category ProductCategory           @relation(fields: [categoryId], references: [id])
+  variants ProductVariant[]
+  requests SaleAuthorizationRequest[]
+
+  @@index([status, categoryId])
+  @@index([name])
+}
+
+model ProductVariant {
+  id        String   @id @default(cuid())
+  productId String
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product  Product                    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  requests SaleAuthorizationRequest[]
+
+  @@unique([productId, name])
+}
+
+// ───────────────────────── Sale authorization ─────────────────────────
+
+model SaleAuthorizationRequest {
+  id          String        @id @default(cuid())
+  reference   String        @unique
+  customerId  String
+  productId   String
+  variantId   String?
+  status      RequestStatus @default(DRAFT)
+
+  // Snapshots, so history stays correct if the catalogue entry is edited.
+  productSku  String
+  productName String
+  variantName String?
+  batchNumber String?
+
+  quantity       Int
+  unit           String
+  unitPricePaise BigInt
+  subtotalPaise  BigInt
+  taxRateBp      Int      @default(0)
+  taxPaise       BigInt   @default(0)
+  totalPaise     BigInt
+
+  buyerName        String
+  buyerPhone       String?
+  buyerEmail       String?
+  saleLocation     String
+  expectedSaleDate DateTime
+  remarks          String?
+  billNumber       String?
+  billDate         DateTime?
+  confirmedAccuracy Boolean @default(false)
+
+  submittedAt     DateTime?
+  lastResubmittedAt DateTime?
+  infoRequestedAt DateTime?
+  adminMessage    String?
+  decidedAt       DateTime?
+  decidedById     String?
+  decisionComment String?
+
+  authorizationNumber     String?   @unique
+  authorizationIssuedAt   DateTime?
+  authorizationValidUntil DateTime?
+
+  // Optimistic-concurrency token, bumped on every state-changing write.
+  version   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customer User            @relation("RequestCustomer", fields: [customerId], references: [id])
+  decidedBy User?          @relation("RequestDecider", fields: [decidedById], references: [id])
+  product  Product         @relation(fields: [productId], references: [id])
+  variant  ProductVariant? @relation(fields: [variantId], references: [id])
+
+  attachments RequestAttachment[]
+  history     RequestStatusHistory[]
+
+  @@index([customerId, status])
+  @@index([status, submittedAt])
+  @@index([productId])
+  @@index([createdAt])
+}
+
+model RequestAttachment {
+  id           String         @id @default(cuid())
+  requestId    String
+  kind         AttachmentKind @default(SUPPORTING)
+  originalName String
+  // Random, unguessable file name inside the private upload directory.
+  storageKey   String         @unique
+  mimeType     String
+  sizeBytes    Int
+  sha256       String
+  uploadedById String
+  createdAt    DateTime       @default(now())
+
+  request SaleAuthorizationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+}
+
+model RequestStatusHistory {
+  id         String         @id @default(cuid())
+  requestId  String
+  fromStatus RequestStatus?
+  toStatus   RequestStatus
+  actorId    String?
+  actorRole  Role?
+  actorName  String?
+  comment    String?
+  createdAt  DateTime       @default(now())
+
+  request SaleAuthorizationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt])
+}
+
+// ───────────────────────── Notifications & audit ─────────────────────────
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType @default(GENERAL)
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  // JSON-encoded string (kept as text for SQLite/PostgreSQL portability).
+  metadata   String?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+// ───────────────────────── Careers & contact ─────────────────────────
+
+model JobPosting {
+  id             String         @id @default(cuid())
+  slug           String         @unique
+  title          String
+  department     String?
+  location       String
+  employmentType EmploymentType @default(FULL_TIME)
+  description    String
+  requirements   String?
+  status         JobStatus      @default(OPEN)
+  closesAt       DateTime?
+  createdById    String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  createdBy    User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  applications JobApplication[]
+
+  @@index([status, createdAt])
+}
+
+model JobApplication {
+  id            String            @id @default(cuid())
+  jobId         String
+  applicantName String
+  email         String
+  phone         String
+  coverNote     String?
+  resumeKey     String            @unique
+  resumeName    String
+  resumeMime    String
+  resumeSize    Int
+  status        ApplicationStatus @default(NEW)
+  adminNotes    String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  job JobPosting @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, status])
+  @@index([createdAt])
+}
+
+model ContactMessage {
+  id          String        @id @default(cuid())
+  name        String
+  email       String
+  phone       String?
+  subject     String
+  message     String
+  status      ContactStatus @default(NEW)
+  handledById String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// ───────────────────────── Settings & editable content ─────────────────────────
+
+model CompanySettings {
+  id                          String   @id @default("singleton")
+  companyName                 String   @default("GURUPREET AGROTECH PRIVATE LIMITED")
+  tagline                     String?
+  contactEmail                String?
+  contactPhone                String?
+  addressLine                 String?
+  // When true a primary bill/invoice/quotation is mandatory before submission.
+  requirePrimaryBill          Boolean  @default(true)
+  // Days an approval stays valid. Null/0 = no expiry.
+  certificateValidityDays     Int?     @default(90)
+  signatoryName               String?
+  signatoryTitle              String?
+  notifyAdminsOnNewCustomer   Boolean  @default(true)
+  logoKey                     String?
+  logoMime                    String?
+  updatedAt                   DateTime @updatedAt
+}
+
+// Editable starter pages (privacy policy, terms and conditions).
+model PageContent {
+  slug        String   @id
+  title       String
+  body        String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
