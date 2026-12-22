@@ -449,3 +449,10 @@ model PageContent {
   updatedById String?
   updatedAt   DateTime @updatedAt
 }
+
+// Private binary file storage (PostgreSQL-backed so uploads persist on Vercel serverless).
+model StoredFile {
+  key       String   @id
+  data      Bytes
+  createdAt DateTime @default(now())
+}

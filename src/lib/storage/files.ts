@@ -1,16 +1,14 @@
-import { randomBytes } from "node:crypto";
-import { createHash } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash, randomBytes } from "node:crypto";
 import path from "node:path";
+import { db } from "@/lib/db";
 
 /**
- * Private file storage.
+ * Private file storage backed by PostgreSQL (`StoredFile` table).
  *
- * Files live in PRIVATE_UPLOAD_DIR, which must be OUTSIDE the public/
- * directory. They are only ever read back through authenticated route
- * handlers that check ownership first; there is never a public URL.
- * Stored names are random, so keys cannot be guessed, and the original name
- * is kept only as metadata.
+ * Files are never written to the local filesystem, so uploads persist cleanly
+ * on Vercel's serverless environment. They are only ever read back through
+ * authenticated route handlers that check ownership first; there is never a
+ * public URL. Stored keys are random and unguessable.
  */
 
 export type FileKind = "pdf" | "jpeg" | "png" | "docx" | "doc";
@@ -57,12 +55,8 @@ export const RESUME_KINDS: FileKind[] = ["pdf", "docx", "doc"];
 export const IMAGE_KINDS: FileKind[] = ["jpeg", "png"];
 
 export function maxUploadBytes(): number {
-  const mb = Number(process.env.MAX_UPLOAD_MB ?? "8");
-  return Math.max(1, Number.isFinite(mb) ? mb : 8) * 1024 * 1024;
-}
-
-export function uploadRoot(): string {
-  return path.resolve(process.cwd(), process.env.PRIVATE_UPLOAD_DIR ?? "./storage/private");
+  const mb = Number(process.env.MAX_UPLOAD_MB ?? "4");
+  return Math.max(1, Number.isFinite(mb) ? mb : 4) * 1024 * 1024;
 }
 
 /** Identifies a file by its magic bytes, ignoring what the browser claimed. */
@@ -73,7 +67,6 @@ export function detectKind(buffer: Buffer): (typeof SIGNATURES)[number] | null {
 /** Display-safe original file name (no path, no control characters). */
 export function safeDisplayName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? "file";
-  // eslint-disable-next-line no-control-regex
   const cleaned = base.replace(/[\u0000-\u001F\u007F"<>|:*?]/g, "").trim();
   return (cleaned || "file").slice(0, 120);
 }
@@ -140,36 +133,35 @@ export function validateUpload(
 
 const KEY_RE = /^[a-z]{3,12}\/[a-f0-9]{48}\.[a-z0-9]{2,5}$/;
 
-/** Maps a storage key to an absolute path, refusing anything outside the root. */
-export function resolveKey(key: string): string {
+function assertKey(key: string): string {
   if (!KEY_RE.test(key)) throw new Error("Invalid storage key");
-  const root = uploadRoot();
-  const full = path.resolve(root, key);
-  if (!full.startsWith(root + path.sep)) throw new Error("Path traversal blocked");
-  return full;
+  return key;
 }
 
 export async function storeFile(
   scope: "attachments" | "resumes" | "media",
   file: Pick<ValidatedUpload, "buffer" | "ext">,
 ): Promise<string> {
-  const key = `${scope}/${randomBytes(24).toString("hex")}${file.ext}`;
-  const full = resolveKey(key);
-  await mkdir(path.dirname(full), { recursive: true, mode: 0o700 });
-  await writeFile(full, file.buffer, { mode: 0o600, flag: "wx" });
+  const key = assertKey(`${scope}/${randomBytes(24).toString("hex")}${file.ext}`);
+  await db.storedFile.create({
+    data: { key, data: new Uint8Array(file.buffer) },
+  });
   return key;
 }
 
 export async function readStored(key: string): Promise<Buffer> {
-  return readFile(resolveKey(key));
+  const validKey = assertKey(key);
+  const row = await db.storedFile.findUnique({ where: { key: validKey }, select: { data: true } });
+  if (!row) throw new Error("Stored file not found");
+  return Buffer.from(row.data);
 }
 
 export async function deleteStored(key: string | null | undefined): Promise<void> {
-  if (!key) return;
+  if (!key || !KEY_RE.test(key)) return;
   try {
-    await rm(resolveKey(key), { force: true });
+    await db.storedFile.deleteMany({ where: { key } });
   } catch {
-    /* already gone or invalid — nothing to clean up */
+    /* already gone — nothing to clean up */
   }
 }
 
