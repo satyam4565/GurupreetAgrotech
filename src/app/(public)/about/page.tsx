@@ -5,6 +5,7 @@ import { companyConfig } from "@/lib/config/company";
 import { getCompanyProfile } from "@/lib/services/settings";
 
 export const metadata: Metadata = { title: "About Us" };
+export const revalidate = 60;
 
 const valueIcons = [Scale, Eye, ShieldCheck, Handshake];
 

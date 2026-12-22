@@ -5,7 +5,7 @@ import { listOpenJobs } from "@/lib/services/careers";
 import { formatDate } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Careers" };
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function CareersPage() {
   const jobs = await listOpenJobs();

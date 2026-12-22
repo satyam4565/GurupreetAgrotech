@@ -37,7 +37,16 @@ export async function listActiveProducts(opts: { q?: string; category?: string; 
   const [items, total] = await Promise.all([
     db.product.findMany({
       where,
-      include: { category: true },
+      select: {
+        id: true,
+        sku: true,
+        slug: true,
+        name: true,
+        summary: true,
+        imageKey: true,
+        isFeatured: true,
+        category: { select: { id: true, name: true, slug: true } },
+      },
       orderBy: [{ isFeatured: "desc" }, { name: "asc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
@@ -50,7 +59,15 @@ export async function listActiveProducts(opts: { q?: string; category?: string; 
 export async function featuredProducts(take = 4) {
   return db.product.findMany({
     where: { status: "ACTIVE" },
-    include: { category: true },
+    select: {
+      id: true,
+      sku: true,
+      slug: true,
+      name: true,
+      summary: true,
+      imageKey: true,
+      category: { select: { name: true } },
+    },
     orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
     take,
   });

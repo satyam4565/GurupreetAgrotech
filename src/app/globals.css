@@ -137,6 +137,58 @@
 .faq-item > summary { list-style: none; }
 .faq-item > summary::-webkit-details-marker { display: none; }
 
+/* ───────── Dark Mode (Night Mode) overrides ─────────
+   Deep forest charcoal pages (#0D1B14), elevated surfaces (#183024),
+   subtle forest borders (#244233), warm off-white text (#F3F2EC),
+   and Harvest Lime (#A3C962) accents. */
+html.dark {
+  color-scheme: dark;
+
+  --color-cream: #0d1b14;
+  --color-paper: #183024;
+  --color-sand: #13261c;
+  --color-ink: #f3f2ec;
+  --color-ink-soft: #c5d1c9;
+  --color-ink-muted: #93a69a;
+  --color-line: #244233;
+  --color-line-strong: #315845;
+
+  --color-forest-50: #152b20;
+  --color-forest-100: #1c382a;
+  --color-forest-200: #294f3c;
+  --color-forest-300: #6ca07d;
+  --color-forest-600: #8ec97e;
+  --color-forest-700: #a3c962;
+  --color-forest-800: #1f4c36;
+  --color-forest-900: #0a1710;
+  --color-forest-950: #060f0a;
+
+  --color-leaf-600: #a3c962;
+  --color-leaf-700: #b9db7e;
+
+  --color-info-bg: #14283b;
+  --color-info-fg: #9cc6f0;
+  --color-warn-bg: #332710;
+  --color-warn-fg: #f0cc7a;
+  --color-ok-bg: #133120;
+  --color-ok-fg: #8ce0a8;
+  --color-bad-bg: #381815;
+  --color-bad-fg: #f5a69c;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 1px 1px rgb(0 0 0 / 0.25);
+  --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 28px -8px rgb(0 0 0 / 0.55);
+  --shadow-pop: 0 16px 36px -6px rgb(0 0 0 / 0.65), 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+html.dark .text-forest-900 { color: #f3f2ec; }
+html.dark .text-forest-800 { color: #b9db7e; }
+html.dark .bg-forest-900 { background-color: #0a1710; }
+html.dark .bg-forest-800 { background-color: #1f4c36; }
+html.dark .skeleton {
+  background: linear-gradient(90deg, #152b20 25%, #1f3c2d 50%, #152b20 75%);
+  background-size: 200% 100%;
+}
+
 /* ───────── Gentle float for hero chips ───────── */
 @keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: no-preference) {

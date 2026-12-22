@@ -13,7 +13,7 @@ export async function GET() {
       headers: {
         "Content-Type": s.logoMime ?? "image/png",
         "Content-Length": String(bytes.length),
-        "Cache-Control": "public, max-age=300",
+        "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
         "X-Content-Type-Options": "nosniff",
       },
     });

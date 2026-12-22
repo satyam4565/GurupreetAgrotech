@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { faqs } from "@/lib/config/company";
 
 export const metadata: Metadata = { title: "FAQ" };
+export const revalidate = 60;
 
 export default function FaqPage() {
   return (

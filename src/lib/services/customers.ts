@@ -37,15 +37,17 @@ export async function listCustomers(opts: {
 }
 
 export async function getCustomerDetail(id: string) {
-  const user = await db.user.findFirst({
-    where: { id, role: "CUSTOMER" },
-    include: { customerProfile: true },
-  });
+  const [user, requests] = await Promise.all([
+    db.user.findFirst({
+      where: { id, role: "CUSTOMER" },
+      include: { customerProfile: true },
+    }),
+    db.saleAuthorizationRequest.findMany({
+      where: { customerId: id, status: { not: "DRAFT" } },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+  ]);
   if (!user) return null;
-  const requests = await db.saleAuthorizationRequest.findMany({
-    where: { customerId: id, status: { not: "DRAFT" } },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-  });
   return { user, requests };
 }

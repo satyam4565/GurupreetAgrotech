@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import * as D from "@radix-ui/react-dialog";
 import { Bell, LogOut, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/layout/logo";
+import { ThemeLangControls } from "@/components/layout/theme-lang-controls";
 import { cn, initials } from "@/lib/utils";
 import { logoutAction } from "@/actions/auth";
 import { navIcons, type NavIconName } from "@/components/layout/nav-icons";
@@ -58,8 +59,9 @@ function NavList({ items, pathname, onNavigate }: { items: NavItem[]; pathname: 
 
 export function DashboardShell({ area, companyName, hasLogo, items, user, unread, notificationsHref, children }: Props) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [pathname]);
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const open = openPath === pathname;
+  const setOpen = (next: boolean) => setOpenPath(next ? pathname : null);
 
   const sidebar = (onNavigate?: () => void) => (
     <div className="flex h-full flex-col bg-forest-900 text-white">
@@ -114,6 +116,8 @@ export function DashboardShell({ area, companyName, hasLogo, items, user, unread
 
           <div className="flex-1 lg:hidden"><span className="text-sm font-semibold text-forest-900">{area === "admin" ? "Administration" : "Customer portal"}</span></div>
           <div className="hidden flex-1 lg:block" />
+
+          <ThemeLangControls />
 
           <Button asChild variant="ghost" size="icon" className="relative" >
             <Link href={notificationsHref} aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>

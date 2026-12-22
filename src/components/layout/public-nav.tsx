@@ -7,6 +7,7 @@ import * as D from "@radix-ui/react-dialog";
 import { ArrowRight, ChevronRight, Menu, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/layout/logo";
+import { ThemeLangControls } from "@/components/layout/theme-lang-controls";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -70,24 +71,27 @@ export function PublicNav({ name, hasLogo, links, user }: Props) {
         </nav>
 
         <div className="hidden shrink-0 items-center gap-2 lg:flex">
+          <ThemeLangControls />
           {/* Compact icon on narrower laptops; full label from xl up so nothing ever wraps. */}
           <Button asChild size="icon" variant="outline" className="rounded-full xl:hidden">
             <Link href="/verify" aria-label="Verify authorization" title="Verify authorization"><ShieldCheck /></Link>
           </Button>
-          <Button asChild size="sm" variant="outline" className="hidden h-10 rounded-full px-4 xl:inline-flex">
+          <Button asChild size="sm" variant="outline" className="hidden h-9 rounded-full px-3.5 xl:inline-flex">
             <Link href="/verify"><ShieldCheck className="text-forest-600" />Verify authorization</Link>
           </Button>
-          <Button asChild size="sm" className="h-10 rounded-full px-5">
+          <Button asChild size="sm" className="h-9 rounded-full px-4">
             <Link href={cta.href}>{cta.label}<ArrowRight className="-mr-0.5" /></Link>
           </Button>
         </div>
 
-        <D.Root open={open} onOpenChange={setOpen}>
-          <D.Trigger asChild>
-            <Button variant="outline" size="icon" className="rounded-full lg:hidden" aria-label="Open menu">
-              <Menu className="!size-5" />
-            </Button>
-          </D.Trigger>
+        <div className="flex items-center gap-2 lg:hidden">
+          <ThemeLangControls />
+          <D.Root open={open} onOpenChange={setOpen}>
+            <D.Trigger asChild>
+              <Button variant="outline" size="icon" className="size-9 rounded-full" aria-label="Open menu">
+                <Menu className="!size-5" />
+              </Button>
+            </D.Trigger>
           <D.Portal>
             <D.Overlay className="drawer-overlay fixed inset-0 z-50 bg-forest-950/50 backdrop-blur-[2px]" />
             <D.Content className="drawer-panel fixed inset-y-0 right-0 z-50 flex w-[min(22rem,88vw)] flex-col bg-cream shadow-pop outline-none">
@@ -132,6 +136,7 @@ export function PublicNav({ name, hasLogo, links, user }: Props) {
             </D.Content>
           </D.Portal>
         </D.Root>
+        </div>
       </div>
     </header>
   );

@@ -3,6 +3,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/fraunces";
 import { Toaster } from "sonner";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { PreferencesProvider } from "@/components/providers/preferences-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,12 +17,21 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#1d402d",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#143323" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d1b14" },
+  ],
 };
+
+// Runs synchronously before first paint so dark mode never flashes light.
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("ga-theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark");}}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN">
+    <html lang="en-IN" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#main"
@@ -29,7 +39,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to main content
         </a>
-        {children}
+        <PreferencesProvider>
+          {children}
+        </PreferencesProvider>
         <Toaster position="top-center" richColors closeButton toastOptions={{ classNames: { toast: "font-sans" } }} />
         <SpeedInsights />
       </body>

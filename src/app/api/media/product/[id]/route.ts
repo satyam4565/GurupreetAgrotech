@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       headers: {
         "Content-Type": p.imageMime ?? "image/jpeg",
         "Content-Length": String(bytes.length),
-        "Cache-Control": "public, max-age=300",
+        "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
         "X-Content-Type-Options": "nosniff",
       },
     });
