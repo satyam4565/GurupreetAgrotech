@@ -1,13 +1,8 @@
 /** Shared helpers for list queries. */
 
-const IS_POSTGRES = /^postgres(ql)?:/.test(process.env.DATABASE_URL ?? "");
-
-/**
- * Case-insensitive "contains" filter. SQLite's LIKE is already
- * case-insensitive for ASCII; PostgreSQL needs mode: "insensitive".
- */
-export function like(value: string): { contains: string } {
-  return { contains: value, ...(IS_POSTGRES ? { mode: "insensitive" } : {}) } as { contains: string };
+/** Case-insensitive "contains" filter for PostgreSQL. */
+export function like(value: string): { contains: string; mode: "insensitive" } {
+  return { contains: value, mode: "insensitive" };
 }
 
 export type Paged<T> = {

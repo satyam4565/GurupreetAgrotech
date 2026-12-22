@@ -1,9 +1,7 @@
-// Gurupreet Agrotech Private Limited — database schema.
+// Gurupreet Agrotech Private Limited — database schema (PostgreSQL).
 //
-// Local development uses SQLite. Production should use PostgreSQL:
-// change `provider` below to "postgresql", point DATABASE_URL at your server,
-// then run `npx prisma migrate dev --name init` once to create the PostgreSQL
-// migration set (see README, "Production deployment").
+// Point DATABASE_URL at your PostgreSQL (or Prisma Postgres) database.
+// Vercel deployments run `prisma generate && prisma db push && next build`.
 //
 // Rules followed throughout:
 //   * Money is stored as integer paise (BigInt). Never floating point.
@@ -16,7 +14,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 // ───────────────────────── Enums ─────────────────────────

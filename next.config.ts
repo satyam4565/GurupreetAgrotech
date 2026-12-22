@@ -5,9 +5,7 @@ const nextConfig: NextConfig = {
   // Cache Components is intentionally off (see README, "Architecture notes").
   serverExternalPackages: [
     "@node-rs/argon2",
-    "better-sqlite3",
     "@prisma/client",
-    "@prisma/adapter-better-sqlite3",
     "nodemailer",
     "@prisma/adapter-pg",
     "pg",

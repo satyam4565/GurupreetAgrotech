@@ -1,19 +1,12 @@
 import { PrismaClient } from "@/generated/prisma/client";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 /**
- * Single shared Prisma client.
- *
- * SQLite is used for local development (DATABASE_URL="file:./data/dev.db").
- * A postgres:// URL switches to the PostgreSQL driver adapter. For PostgreSQL
- * the `provider` in prisma/schema.prisma must also be changed (see README).
+ * Single shared Prisma client backed by PostgreSQL (including Prisma Postgres).
  */
 function createClient() {
-  const url = process.env.DATABASE_URL ?? "file:./data/dev.db";
-  const adapter = /^postgres(ql)?:/.test(url)
-    ? new PrismaPg({ connectionString: url })
-    : new PrismaBetterSqlite3({ url });
+  const connectionString = process.env.DATABASE_URL;
+  const adapter = new PrismaPg({ connectionString });
   return new PrismaClient({ adapter });
 }
 
